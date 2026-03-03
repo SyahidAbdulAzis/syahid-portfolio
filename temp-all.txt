@@ -1,0 +1,2908 @@
+import { Component, useRef, useEffect, useState, type ReactNode } from 'react'
+import gsap from 'gsap'
+import { RoughNotation } from 'react-rough-notation'
+import { ArrowRight } from 'lucide-react'
+import type { SectionProps } from '../../types'
+
+const CTA_LINK = 'https://linkedin.com'
+const MEMOJI_HAND_SRC = '/memoji-hand.png'
+const MEMOJI_HEAD_SRC = '/memoji-head.png'
+
+/**
+ * Memoji: hand (kiri) + head (kanan).
+ * Head: animasi 3D nengok dari kanan ke depan (rotateY).
+ * Hand: animasi melambaikan tangan (rotate).
+ */
+function MemojiAvatar() {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const handRef = useRef<HTMLImageElement>(null)
+  const headWrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const container = containerRef.current
+    const hand = handRef.current
+    const headWrap = headWrapRef.current
+    if (!container || !hand || !headWrap) return
+
+    let revert: (() => void) | undefined
+    void import('gsap/ScrollTrigger').then(({ ScrollTrigger: ST }) => {
+      gsap.registerPlugin(ST)
+      const ctx = gsap.context(() => {
+        gsap.set(headWrap, {
+          rotateY: 30,
+          rotateX: 5,
+          transformPerspective: 650,
+        })
+        gsap.set(hand, { rotation: -18, transformOrigin: '50% 85%' })
+
+        const headTimeline = gsap.timeline({ paused: true })
+        headTimeline.to(headWrap, {
+          rotateY: 0,
+          rotateX: 0,
+          duration: 0.9,
+          ease: 'power2.inOut',
+        }, 0)
+        headTimeline.to(headWrap, {
+          rotateY: -6,
+          duration: 0.1,
+          ease: 'power2.out',
+        }, 0.9)
+        headTimeline.to(headWrap, {
+          rotateY: 0,
+          duration: 0.2,
+          ease: 'back.out(1.6)',
+        }, 1)
+
+        const handTween = gsap.to(hand, {
+          rotation: 18,
+          duration: 0.35,
+          ease: 'sine.inOut',
+          repeat: -1,
+          yoyo: true,
+          transformOrigin: '50% 85%',
+          paused: true,
+        })
+
+        ST.create({
+          trigger: container,
+          start: 'top 85%',
+          onEnter: () => {
+            headTimeline.restart()
+            handTween.restart()
+          },
+        })
+      }, container)
+      revert = () => ctx.revert()
+    })
+    return () => revert?.()
+  }, [])
+
+  return (
+    <div
+      ref={containerRef}
+      className="flex items-center gap-1 md:gap-2"
+      style={{ perspective: '600px' }}
+      aria-label="Avatar"
+    >
+      <img
+        ref={handRef}
+        src={MEMOJI_HAND_SRC}
+        alt=""
+        className="h-14 w-14 shrink-0 object-contain md:h-20 md:w-20"
+        draggable={false}
+      />
+      <div
+        ref={headWrapRef}
+        className="shrink-0 -ml-6 md:-ml-8"
+        style={{ transformStyle: 'preserve-3d', perspective: '650px', willChange: 'transform' }}
+      >
+        <img
+          src={MEMOJI_HEAD_SRC}
+          alt=""
+          className="h-16 w-16 object-contain md:h-24 md:w-24"
+          draggable={false}
+          style={{ display: 'block' }}
+        />
+      </div>
+    </div>
+  )
+}
+
+class AboutErrorBoundary extends Component<
+  { children: ReactNode; fallback?: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+  static getDerivedStateFromError = () => ({ hasError: true })
+  componentDidCatch() {}
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section id="about" className="min-h-screen bg-[#ffffff] py-24 text-[#0a0a0a]">
+          <div className="mx-auto max-w-5xl px-6 md:pl-16 md:pr-8">
+            <h2 className="text-2xl font-bold text-[#0a0a0a]">About</h2>
+            <p className="mt-4 text-[#0a0a0a]/60">Konten section sementara tidak dapat dimuat.</p>
+          </div>
+        </section>
+      )
+    }
+    return this.props.children
+  }
+}
+
+const SECTION_LABEL = '01'
+const SECTION_SUBLABEL = 'Tentang saya'
+
+const BIO_PARAGRAPHS = [
+  'Saya developer yang fokus membangun pengalaman web yang imersif, performant, dan berkesan. Setiap proyek didesain agar pengunjung merasakan kualitas dari detik pertama mereka membuka situs—tanpa lag, tanpa clutter, hanya pengalaman yang mengalir.',
+  'Latar belakang saya di full-stack development memungkinkan saya tidak hanya mempercantik tampilan, tapi juga memastikan fondasi kode yang rapi, aman, dan mudah dikembangkan. Saya percaya bahwa performa dan aksesibilitas bukan sekadar checklist, melainkan bagian dari etos pengembangan yang baik.',
+  'Dari landing page hingga aplikasi web yang kompleks, saya berkomitmen untuk menyampaikan pesan brand Anda lewat kombinasi desain yang jernih dan teknologi yang tepat. Jika Anda punya ide atau proyek yang ingin diwujudkan, saya siap membantu mewujudkannya.',
+] as const
+
+const KEY_VALUES_LINES = ['Tepat Waktu', 'Perhatian pada Detail', 'Komunikasi Jelas'] as const
+
+function IconReact({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.236-2.235 2.236 2.236 0 0 1 2.235 2.235zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-3.54 2.08c.496 0 .964.118 1.376.345.99.54 1.652 1.766 1.92 3.228-1.717-.61-3.396-.61-5.113 0 .268-1.462.93-2.688 1.92-3.228.412-.227.88-.345 1.376-.345zm-5.45 1.086c.32-.187.69-.275 1.102-.275.496 0 .964.118 1.376.345.99.54 1.652 1.766 1.92 3.228-1.32-.47-2.544-.47-3.596-.174.688-2.16.392-3.994-.802-3.124zm11.1 3.124c-.268-1.462-.93-2.688-1.92-3.228-.412-.227-.88-.345-1.376-.345-.496 0-.964.118-1.376.345-.99.54-1.652 1.766-1.92 3.228 1.717.61 3.396.61 5.113 0zm1.796 2.54c.41.24.783.554 1.106.93.374.453.574 1.004.574 1.61 0 .605-.2 1.156-.574 1.61-.323.375-.696.69-1.106.93-.41.24-.855.41-1.325.5-.47.09-.955.09-1.425 0a4.494 4.494 0 0 1-1.325-.5 4.346 4.346 0 0 1-1.106-.93 2.704 2.704 0 0 1-.574-1.61c0-.606.2-1.157.574-1.61.323-.376.696-.69 1.106-.93.41-.24.855-.41 1.325-.5.47-.09.955-.09 1.425 0 .47.09.915.26 1.325.5zm-13.19-.5c.41-.24.783-.554 1.106-.93.374-.453.574-1.004.574-1.61 0-.605-.2-1.156-.574-1.61a4.346 4.346 0 0 0-1.106-.93 4.494 4.494 0 0 0-1.325-.5c-.47-.09-.955-.09-1.425 0-.47.09-.915.26-1.325.5-.41.24-.855.41-1.325.5-.47.09-.955.09-1.425 0a4.494 4.494 0 0 1-1.325-.5 4.346 4.346 0 0 1-1.106-.93 2.704 2.704 0 0 1-.574-1.61c0-.606.2-1.157.574-1.61.323-.376.696-.69 1.106-.93.41-.24.855-.41 1.325-.5.47-.09.955-.09 1.425 0 .47.09.915.26 1.325.5z" />
+    </svg>
+  )
+}
+
+function IconTypeScript({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M3 3h18v18H3V3zm10.71 14.86c.5.98 1.51 1.73 3.09 1.73 1.6 0 2.8-.83 2.8-2.36 0-1.41-.81-2.04-2.25-2.66l-.42-.18c-.73-.31-1.04-.52-1.04-1.02 0-.41.31-.73.81-.73.48 0 .8.21 1.09.73l1.31-.87c-.55-.96-1.33-1.33-2.4-1.33-1.51 0-2.48.96-2.48 2.23 0 1.38.81 2.03 2.03 2.55l.42.18c.78.34 1.24.55 1.24 1.13 0 .48-.45.83-1.15.83-.83 0-1.31-.43-1.67-1.03l-1.38.8zm5.13-.7v-5.34h-1.17v-.95h3.3v.95h-1.2v5.34h-1.01z" />
+    </svg>
+  )
+}
+
+function IconNode({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M12 21.985c-.265 0-.53-.027-.795-.08l-2.655-.655c-1.275-.315-2.14-1.2-2.475-2.475l-.655-2.655C5.112 15.525 5 14.795 5 14.01v-4c0-.785.112-1.515.42-2.21l.655-2.655c.335-1.275 1.2-2.16 2.475-2.475l2.655-.655c.53-.13 1.065-.195 1.59-.195s1.06.065 1.59.195l2.655.655c1.275.315 2.14 1.2 2.475 2.475l.655 2.655c.308.695.42 1.425.42 2.21v4c0 .785-.112 1.515-.42 2.21l-.655 2.655c-.335 1.275-1.2 2.16-2.475 2.475l-2.655.655c-.53.053-1.065.08-1.59.08zm-1.5-2.83c.165.04.33.06.495.06.165 0 .33-.02.495-.06l2.25-.555c.63-.155 1.065-.555 1.23-1.17l.555-2.25c.12-.48.18-.99.18-1.5v-3.99c0-.51-.06-1.02-.18-1.5l-.555-2.25c-.165-.615-.6-1.015-1.23-1.17l-2.25-.555a3.15 3.15 0 0 0-.99 0l-2.25.555c-.63.155-1.065.555-1.23 1.17l-.555 2.25c-.12.48-.18.99-.18 1.5v3.99c0 .51.06 1.02.18 1.5l.555 2.25c.165.615.6 1.015 1.23 1.17l2.25.555zM12 8.005c1.655 0 3 1.345 3 3s-1.345 3-3 3-3-1.345-3-3 1.345-3 3-3zm0 4.5c.825 0 1.5-.675 1.5-1.5s-.675-1.5-1.5-1.5-1.5.675-1.5 1.5.675 1.5 1.5 1.5z" />
+    </svg>
+  )
+}
+
+/** Icon brand untuk core skills (React, TypeScript, Node) */
+const CORE_SKILL_ICONS = [
+  { name: 'React', Icon: IconReact },
+  { name: 'TypeScript', Icon: IconTypeScript },
+  { name: 'Node.js', Icon: IconNode },
+] as const
+
+function AboutInner(props: SectionProps) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const headingRowRef = useRef<HTMLDivElement>(null)
+  const timelineLineRef = useRef<HTMLDivElement>(null)
+  const bioLabelRef = useRef<HTMLDivElement>(null)
+  const skillsLabelRef = useRef<HTMLDivElement>(null)
+  const valuesLabelRef = useRef<HTMLDivElement>(null)
+  const bioBlockRef = useRef<HTMLDivElement>(null)
+  const coreSkillsBlockRef = useRef<HTMLDivElement>(null)
+  const keyValuesBlockRef = useRef<HTMLDivElement>(null)
+  const keyValueRefs = useRef<(HTMLDivElement | null)[]>([])
+  const [highlightSyahid, setHighlightSyahid] = useState(false)
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const el = headingRowRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setHighlightSyahid(true)
+          if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current)
+          highlightTimeoutRef.current = setTimeout(() => {
+            setHighlightSyahid(false)
+            highlightTimeoutRef.current = null
+          }, 30_000)
+        }
+      },
+      { threshold: 0.2 }
+    )
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current)
+    }
+  }, [])
+
+  // Animasi scroll: garis timeline + Bio, Skills, Values (label, block, key values) dengan GSAP ScrollTrigger
+  useEffect(() => {
+    let revert: (() => void) | undefined
+    let rafId: number | undefined
+    const section = sectionRef.current
+    if (!section) return
+
+    void import('gsap/ScrollTrigger').then(({ ScrollTrigger: ST }) => {
+      gsap.registerPlugin(ST)
+      rafId = requestAnimationFrame(() => {
+        const lineEl = timelineLineRef.current
+        const bioLabel = bioLabelRef.current
+        const skillsLabel = skillsLabelRef.current
+        const valuesLabel = valuesLabelRef.current
+        const bioBlock = bioBlockRef.current
+        const coreBlock = coreSkillsBlockRef.current
+        const keyValuesBlock = keyValuesBlockRef.current
+        if (!lineEl || !bioBlock || !coreBlock || !keyValuesBlock) return
+
+        const ctx = gsap.context(() => {
+          // State awal: semua opacity 0 (hanya coreSkillsBlockRef untuk block skills, bukan parent lain)
+          gsap.set(lineEl, { scaleY: 0, transformOrigin: 'top center' })
+          if (bioLabel) gsap.set(bioLabel, { opacity: 0, y: 12 })
+          gsap.set(bioBlock, { opacity: 0 })
+          if (skillsLabel) gsap.set(skillsLabel, { opacity: 0, y: 12 })
+          gsap.set(coreBlock, { opacity: 0 })
+          if (valuesLabel) gsap.set(valuesLabel, { opacity: 0, y: 12 })
+          gsap.set(keyValuesBlock, { opacity: 0 })
+          keyValueRefs.current.forEach((el) => {
+            if (el) gsap.set(el, { opacity: 0, y: 8 })
+          })
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: section,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 2,
+              invalidateOnRefresh: true,
+            },
+          })
+          tl.to(lineEl, { scaleY: 1, ease: 'power1.inOut', duration: 1.2 }, 0)
+          if (bioLabel) tl.to(bioLabel, { opacity: 1, y: 0, ease: 'power1.inOut', duration: 0.38 }, 0.05)
+          tl.to(bioBlock, { opacity: 1, ease: 'power1.inOut', duration: 0.38 }, 0.12)
+          if (skillsLabel) tl.to(skillsLabel, { opacity: 1, y: 0, ease: 'power1.inOut', duration: 0.38 }, 0.35)
+          tl.to(coreBlock, { opacity: 1, ease: 'power1.inOut', duration: 0.38 }, 0.42)
+          if (valuesLabel) tl.to(valuesLabel, { opacity: 1, y: 0, ease: 'power1.inOut', duration: 0.38 }, 0.62)
+          tl.to(keyValuesBlock, { opacity: 1, ease: 'power1.inOut', duration: 0.38 }, 0.69)
+          keyValueRefs.current.forEach((lineItem, i) => {
+            if (lineItem) {
+              tl.to(lineItem, { opacity: 1, y: 0, ease: 'power1.inOut', duration: 0.28 }, 0.69 + i * 0.06)
+            }
+          })
+        }, section)
+        revert = () => ctx.revert()
+      })
+    })
+
+    return () => {
+      if (rafId != null) cancelAnimationFrame(rafId)
+      revert?.()
+    }
+  }, [])
+
+  return (
+    <section
+      id="about"
+      ref={sectionRef}
+      className="relative min-h-[200vh] bg-[#ffffff] py-16 pb-32 text-[#0a0a0a] md:py-24 md:pb-48"
+      {...props}
+    >
+      <div className="mx-auto max-w-5xl px-6 md:pl-16 md:pr-8">
+        {/* Header Section — label + judul & avatar (jarak rapat) */}
+        <div className="mb-6">
+          <span className="text-lg font-bold text-[#0a0a0a] md:text-xl">
+            {SECTION_LABEL} — <span className="font-normal text-[#0a0a0a]/60">{SECTION_SUBLABEL}</span>
+          </span>
+
+          <div
+            ref={headingRowRef}
+            className="mt-4 flex flex-row flex-wrap items-center gap-4 md:mt-5 md:gap-5"
+          >
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#0a0a0a] md:text-5xl lg:text-7xl">
+              Saya{' '}
+              <span
+                onMouseEnter={() => setHighlightSyahid(true)}
+                onMouseLeave={() => {}}
+                className="inline-block cursor-default"
+              >
+                <RoughNotation type="highlight" show={highlightSyahid} color="#c8ff00">
+                  <span>Syahid</span>
+                </RoughNotation>
+              </span>
+              ,
+            </h1>
+            <MemojiAvatar />
+          </div>
+        </div>
+
+        {/* Content Section — timeline (garis tebal tumpul) + grid, garis hingga sejajar tombol */}
+        <div className="mt-10 flex gap-2 md:ml-8 md:mt-14 md:gap-3">
+          <div className="relative w-4 shrink-0 self-stretch md:w-6">
+            <div
+              ref={timelineLineRef}
+              className="absolute left-0 top-0 h-full w-[5px] rounded-full bg-[#c8ff00]"
+              aria-hidden
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col md:max-w-2xl">
+            <div className="grid grid-cols-1 gap-y-24 md:grid-cols-[2rem_1fr] md:gap-y-32">
+              <div ref={bioLabelRef} className="flex items-start pt-0.5">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-[#0a0a0a]/40">
+                  Bio
+                </span>
+              </div>
+            <div ref={bioBlockRef} className="-mt-0.5 space-y-6 pl-14 text-lg leading-relaxed md:-mt-1 md:pl-20">
+              <h2 className="text-2xl font-bold text-[#0a0a0a]">
+                Developer yang membangun pengalaman web imersif dan berkesan.
+              </h2>
+              <div className="space-y-6 text-justify text-[#0a0a0a]/90">
+                {BIO_PARAGRAPHS.map((paragraph, pIndex) => (
+                  <p key={pIndex}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+
+<div ref={skillsLabelRef} className="flex items-start pt-0.5">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-[#0a0a0a]/40">
+                  Skills
+                </span>
+              </div>
+            <div ref={coreSkillsBlockRef} className="-mt-0.5 pl-14 md:-mt-1 md:pl-20">
+              <div className="flex flex-wrap items-center gap-6 md:gap-8" aria-label="Tech stack">
+                {CORE_SKILL_ICONS.map(({ name, Icon }) => (
+                  <div
+                    key={name}
+                    className="flex flex-col items-center"
+                    title={name}
+                  >
+                    <span
+                      className={
+                        name === 'React'
+                          ? 'text-[#61dafb]'
+                          : name === 'TypeScript'
+                            ? 'text-[#3178c6]'
+                            : 'text-[#339933]'
+                      }
+                    >
+                      <Icon className="h-9 w-9 md:h-10 md:w-10" />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+<div ref={valuesLabelRef} className="flex items-start pt-0.5">
+                <span className="text-[10px] font-medium uppercase tracking-widest text-[#0a0a0a]/40">
+                  Values
+                </span>
+              </div>
+            <div ref={keyValuesBlockRef} className="-mt-0.5 space-y-2 pl-14 text-lg leading-relaxed md:-mt-1 md:pl-20">
+              {KEY_VALUES_LINES.map((label, i) => (
+                <div
+                  key={label}
+                  ref={(el) => {
+                    keyValueRefs.current[i] = el
+                  }}
+                  className="font-semibold text-[#0a0a0a]"
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+            </div>
+
+            {/* CTA — jarak dengan Values, hover: hijau kiri→kanan, teks tetap terbaca */}
+            <div className="mt-14 md:mt-20 ml-8 md:ml-12">
+              <a
+                href={CTA_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative inline-flex items-center overflow-hidden rounded-full border-2 border-[#0a0a0a]/20 bg-transparent px-8 py-4 font-semibold text-[#0a0a0a] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-[#0a0a0a]/40 hover:shadow-md"
+              >
+                {/* Overlay hijau: masuk kiri→kanan (hover), keluar geser kanan (leave) */}
+                <span
+                  className="absolute inset-0 z-0 origin-right scale-x-0 bg-[#c8ff00] transition-transform duration-300 ease-out group-hover:origin-left group-hover:scale-x-100"
+                  aria-hidden
+                />
+                <span className="relative z-10 flex items-center gap-3">
+                  <span>
+                    Kenali saya lebih jauh!
+                  </span>
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#0a0a0a]/20 bg-[#ffffff] transition-colors duration-200 group-hover:border-[#0a0a0a] group-hover:bg-[#ffffff]"
+                    aria-hidden
+                  >
+                    <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function About(props: SectionProps) {
+  return (
+    <AboutErrorBoundary>
+      <AboutInner {...props} />
+    </AboutErrorBoundary>
+  )
+}
+import { useState, useRef, type FormEvent } from 'react'
+import { Instagram, Github, Linkedin } from 'lucide-react'
+import type { SectionProps } from '../../types'
+
+type ContactStatus = 'idle' | 'submitting' | 'success' | 'error'
+
+type ContactFormState = {
+  name: string
+  email: string
+  subject: string
+  message: string
+}
+
+type ContactFormErrors = {
+  name?: string
+  email?: string
+  message?: string
+}
+
+const INITIAL_FORM_STATE: ContactFormState = {
+  name: '',
+  email: '',
+  subject: '',
+  message: '',
+}
+
+export function Contact(props: SectionProps) {
+  const [form, setForm] = useState<ContactFormState>(INITIAL_FORM_STATE)
+  const [errors, setErrors] = useState<ContactFormErrors>({})
+  const [status, setStatus] = useState<ContactStatus>('idle')
+  const formRef = useRef<HTMLFormElement | null>(null)
+
+  const validate = (state: ContactFormState): ContactFormErrors => {
+    const nextErrors: ContactFormErrors = {}
+    if (!state.name.trim()) {
+      nextErrors.name = 'Nama wajib diisi.'
+    }
+    const email = state.email.trim()
+    if (!email) {
+      nextErrors.email = 'Email wajib diisi.'
+    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      nextErrors.email = 'Format email tidak valid.'
+    }
+    const message = state.message.trim()
+    if (!message) {
+      nextErrors.message = 'Pesan wajib diisi.'
+    } else if (message.length < 20) {
+      nextErrors.message = 'Pesan minimal 20 karakter.'
+    }
+    return nextErrors
+  }
+
+  const handleChange = (
+    field: keyof ContactFormState,
+    value: string,
+  ): void => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (Object.keys(errors).length > 0) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }))
+    }
+  }
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    if (status === 'submitting') return
+
+    const validation = validate(form)
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation)
+      setStatus('error')
+      return
+    }
+
+    setStatus('submitting')
+
+    // Simulasi submit async (tidak ada backend di portfolio ini)
+    window.setTimeout(() => {
+      try {
+        // Di dunia nyata, kirim ke API / email provider di sini
+        // eslint-disable-next-line no-console
+        console.log('[Contact] submitted', form)
+        setStatus('success')
+        setForm(INITIAL_FORM_STATE)
+        setErrors({})
+        if (formRef.current) {
+          formRef.current.reset()
+        }
+      } catch {
+        setStatus('error')
+      }
+    }, 800)
+  }
+
+  const isSubmitting = status === 'submitting'
+
+  return (
+    <section
+      id="contact"
+      className="relative bg-[#ffffff] py-20 text-[#0a0a0a] md:py-28"
+      {...props}
+    >
+      <div className="mx-auto flex max-w-5xl flex-col gap-12 px-6 md:px-10">
+        <header className="space-y-4 text-center md:text-left">
+          <p className="text-lg font-bold uppercase tracking-[0.25em] text-[#0a0a0a]/60 md:text-xl">
+            06 — <span className="font-normal">Kontak</span>
+          </p>
+          <h2
+            className="font-extrabold tracking-tight text-[#0a0a0a]"
+            style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'clamp(2.4rem, 5vw, 3.4rem)',
+              lineHeight: 1.1,
+            }}
+          >
+            PUNYA PROYEK YANG INGIN DIWUJUDKAN?
+          </h2>
+          <p className="max-w-xl text-sm text-[#0a0a0a]/70 md:text-base">
+            Mari bangun sesuatu yang luar biasa bersama.
+          </p>
+        </header>
+
+        <div className="grid gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-start">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="space-y-6"
+            noValidate
+          >
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <label
+                  htmlFor="name"
+                  className="text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0a]/60"
+                >
+                  Nama*
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  autoComplete="name"
+                  className="w-full rounded-2xl border border-[#0a0a0a]/15 bg-white px-4 py-3 text-sm text-[#0a0a0a] outline-none transition-colors focus:border-[var(--color-accent)]"
+                  onChange={(event) => handleChange('name', event.target.value)}
+                />
+                {errors.name && (
+                  <p className="text-xs text-red-400">{errors.name}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="email"
+                  className="text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0a]/60"
+                >
+                  Email*
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  className="w-full rounded-2xl border border-[#0a0a0a]/15 bg-white px-4 py-3 text-sm text-[#0a0a0a] outline-none transition-colors focus:border-[var(--color-accent)]"
+                  onChange={(event) =>
+                    handleChange('email', event.target.value)
+                  }
+                />
+                {errors.email && (
+                  <p className="text-xs text-red-400">{errors.email}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="subject"
+                className="text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0a]/60"
+              >
+                Subjek
+              </label>
+              <input
+                id="subject"
+                type="text"
+                className="w-full rounded-2xl border border-[#0a0a0a]/15 bg-white px-4 py-3 text-sm text-[#0a0a0a] outline-none transition-colors focus:border-[var(--color-accent)]"
+                onChange={(event) =>
+                  handleChange('subject', event.target.value)
+                }
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="message"
+                className="text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0a]/60"
+              >
+                Pesan*
+              </label>
+              <textarea
+                id="message"
+                rows={5}
+                className="w-full resize-none rounded-2xl border border-[#0a0a0a]/15 bg-white px-4 py-3 text-sm text-[#0a0a0a] outline-none transition-colors focus:border-[var(--color-accent)]"
+                onChange={(event) =>
+                  handleChange('message', event.target.value)
+                }
+              />
+              {errors.message && (
+                <p className="text-xs text-red-400">{errors.message}</p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex items-center justify-center rounded-full bg-[var(--color-accent)] px-8 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#111111] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isSubmitting
+                  ? 'Mengirim...'
+                  : status === 'success'
+                    ? 'Terkirim ✓'
+                    : status === 'error'
+                      ? 'Coba lagi'
+                      : 'Kirim pesan'}
+              </button>
+
+              <p className="text-xs text-[#0a0a0a]/60 md:text-[11px]">
+                Saya biasanya merespons dalam 1–2 hari kerja.
+              </p>
+            </div>
+          </form>
+
+          <div className="space-y-8">
+            <div className="space-y-3">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#0a0a0a]/60">
+                Sosial
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href="https://instagram.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#0a0a0a]/15 px-4 py-2 text-xs font-medium text-[#0a0a0a]/80 transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                >
+                  <Instagram className="h-4 w-4" />
+                  Instagram
+                </a>
+                <a
+                  href="https://github.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#0a0a0a]/15 px-4 py-2 text-xs font-medium text-[#0a0a0a]/80 transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                >
+                  <Github className="h-4 w-4" />
+                  GitHub
+                </a>
+                <a
+                  href="https://linkedin.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#0a0a0a]/15 px-4 py-2 text-xs font-medium text-[#0a0a0a]/80 transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                >
+                  <Linkedin className="h-4 w-4" />
+                  LinkedIn
+                </a>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-sm text-[#0a0a0a]/70 md:text-base">
+              <p>
+                Lebih suka langsung kirim email? Anda bisa menghubungi saya
+                melalui{' '}
+                <a
+                  href="mailto:hello@syahid.dev"
+                  className="underline decoration-[var(--color-accent)]/70 underline-offset-4 hover:text-[var(--color-accent)]"
+                >
+                  hello@syahid.dev
+                </a>
+                .
+              </p>
+              <p>
+                Ceritakan sedikit tentang bisnis Anda, target pengguna, dan
+                timeline yang diinginkan agar saya bisa menyiapkan respon yang
+                paling relevan.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+import type { SectionProps } from '../../types'
+import { EXPERIENCE } from '../../data/experience'
+
+export function Experience(props: SectionProps) {
+  return (
+    <section
+      id="experience"
+      className="relative bg-[#0a0a0a] py-20 text-[var(--color-white)] md:py-28"
+      {...props}
+    >
+      <div className="mx-auto flex max-w-5xl flex-col gap-12 px-6 md:px-10">
+        <header className="space-y-4 text-center md:text-left">
+          <p className="text-lg font-bold uppercase tracking-[0.25em] text-[var(--color-white)]/60 md:text-xl">
+            04 — <span className="font-normal">Pengalaman</span>
+          </p>
+          <h2
+            className="font-extrabold tracking-tight text-[var(--color-white)]"
+            style={{ fontSize: 'clamp(2.5rem, 5vw, 3.25rem)', lineHeight: 1.1 }}
+          >
+            Perjalanan pengalaman yang membentuk cara saya membangun produk.
+          </h2>
+        </header>
+
+        <div className="flex flex-col gap-8">
+          {EXPERIENCE.map((item) => (
+            <article
+              key={item.id}
+              className="relative overflow-hidden rounded-[2.5rem] border border-[var(--color-white)]/10 bg-[#111111] px-8 py-8 shadow-xl md:px-10 md:py-10"
+            >
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+                <div className="space-y-2 text-center md:text-left">
+                  <h3 className="text-xl font-semibold tracking-tight md:text-2xl">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm font-medium text-[var(--color-white)]/80 md:text-base">
+                    {item.company}
+                  </p>
+                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--color-white)]/50 md:text-[11px]">
+                    {item.period}
+                  </p>
+                </div>
+
+                <div className="mt-2 flex items-start justify-center md:mt-0 md:justify-end">
+                  <span className="select-none rounded-full border border-[var(--color-white)]/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--color-white)]/70">
+                    {String(item.id).padStart(2, '0')}
+                  </span>
+                </div>
+              </div>
+
+              <ul className="mt-6 space-y-2 text-sm leading-relaxed text-[var(--color-white)]/80 md:text-[15px]">
+                {item.highlights.map((line) => (
+                  <li key={line} className="flex gap-3">
+                    <span className="mt-[6px] h-[3px] w-3 rounded-full bg-[var(--color-accent)]" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+import { useRef, useEffect, useState, useMemo } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import gsap from 'gsap'
+import { Download, Menu, X } from 'lucide-react'
+import type { SectionProps } from '../../types'
+
+type PreloaderPhase = 'loading' | 'transitioning' | 'done'
+
+const PRELOADER_FULL_TEXT = 'Syahid Abdul Azis'
+const PRELOADER_SHORT_TEXT = 'SAA'
+const PRELOADER_DURATION_MS = 2500
+const CIRCLE_R = 100
+const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_R
+
+function shuffle<T>(arr: T[]): T[] {
+  const out = [...arr]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+const NAV_LINKS = [
+  { label: 'About Me', href: '#about' },
+  { label: 'Portfolio', href: '#portfolio' },
+  { label: 'Skills', href: '#skills' },
+  { label: 'Experience', href: '#experience' },
+  { label: 'Testimonials', href: '#testimonials' },
+  { label: 'Contact', href: '#contact' },
+] as const
+
+const HEADING_TEXT =
+  'Situs Web Generasi Berikutnya. Imersif dan Cepat. Saya membangun pengalaman digital yang terasa mahal, memuat dengan instan, dan mengubah pengunjung menjadi klien setia.'
+
+const JOB_TITLE = 'Full-Stack Web Developer'
+
+/** Foto di public/photos/ — nama file saat ini: portrait-1.jpg.jpeg, dll. */
+const HERO_PHOTOS = [
+  '/photos/portrait-1.jpg.jpeg',
+  '/photos/portrait-2.jpg.jpeg',
+  '/photos/portrait-3.jpg.jpeg',
+] as const
+
+function scrollToSection(href: string) {
+  const id = href.replace('#', '')
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+}
+
+export function Hero(props: SectionProps) {
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const navbarRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLDivElement>(null)
+  const circleRef = useRef<SVGCircleElement>(null)
+  const rafRef = useRef<number | null>(null)
+  const startTimeRef = useRef<number | null>(null)
+
+  const [photosVisible, setPhotosVisible] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isNavHovered, setIsNavHovered] = useState(false)
+  const [activeSection, setActiveSection] = useState('')
+  const [jobTitleDisplay, setJobTitleDisplay] = useState('')
+  const [preloaderPhase, setPreloaderPhase] = useState<PreloaderPhase>('loading')
+  const [preloaderText, setPreloaderText] = useState(PRELOADER_SHORT_TEXT)
+  const [transitionBoxesExiting, setTransitionBoxesExiting] = useState(false)
+  const [preloaderWhiteHidden, setPreloaderWhiteHidden] = useState(false)
+
+  const words = HEADING_TEXT.split(' ')
+  const boxOrder = useMemo(() => shuffle(Array.from({ length: 10 }, (_, i) => i)), [])
+
+  // Full-Stack Web Developer: mulai ketik setelah hero tampil (preloader selesai + GSAP reveal)
+  useEffect(() => {
+    if (preloaderPhase !== 'done') return
+
+    const startDelay = 900
+    let intervalId: ReturnType<typeof setInterval> | null = null
+    const timer = setTimeout(() => {
+      let i = 0
+      intervalId = setInterval(() => {
+        if (i <= JOB_TITLE.length) {
+          setJobTitleDisplay(JOB_TITLE.slice(0, i))
+          i++
+        } else if (intervalId) {
+          clearInterval(intervalId)
+        }
+      }, 70)
+    }, startDelay)
+    return () => {
+      clearTimeout(timer)
+      if (intervalId) clearInterval(intervalId)
+    }
+  }, [preloaderPhase])
+
+  // Preloader: progress circle 0→100 over ~2.5s, text SAA → Syahid Abdul Azis
+  useEffect(() => {
+    if (preloaderPhase !== 'loading') return
+
+    startTimeRef.current = performance.now()
+
+    const update = (now: number) => {
+      const start = startTimeRef.current ?? now
+      const elapsed = now - start
+      const progress = Math.min(100, (elapsed / PRELOADER_DURATION_MS) * 100)
+
+      if (progress < 20) {
+        setPreloaderText(PRELOADER_SHORT_TEXT)
+      } else if (progress >= 100) {
+        setPreloaderText(PRELOADER_FULL_TEXT)
+      } else {
+        const ratio = (progress - 20) / 80
+        const charCount = Math.floor(ratio * PRELOADER_FULL_TEXT.length)
+        setPreloaderText(
+          PRELOADER_FULL_TEXT.substring(0, Math.max(PRELOADER_SHORT_TEXT.length, charCount))
+        )
+      }
+
+      const circle = circleRef.current
+      if (circle) {
+        const offset = CIRCLE_CIRCUMFERENCE - (progress / 100) * CIRCLE_CIRCUMFERENCE
+        circle.style.strokeDashoffset = String(offset)
+      }
+
+      if (progress < 100) {
+        rafRef.current = requestAnimationFrame(update)
+      } else {
+        rafRef.current = null
+        setTimeout(() => setPreloaderPhase('transitioning'), 400)
+      }
+    }
+
+    rafRef.current = requestAnimationFrame(update)
+    return () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [preloaderPhase])
+
+  // Transitioning: after boxes cover screen hide preloader, then boxes exit, then phase 'done'
+  useEffect(() => {
+    if (preloaderPhase !== 'transitioning') return
+
+    const hidePreloaderAndExit = setTimeout(() => {
+      setPreloaderWhiteHidden(true)
+      setTransitionBoxesExiting(true)
+    }, 1800)
+
+    const toDone = setTimeout(() => {
+      setPreloaderPhase('done')
+    }, 3800)
+
+    return () => {
+      clearTimeout(hidePreloaderAndExit)
+      clearTimeout(toDone)
+    }
+  }, [preloaderPhase])
+
+  useEffect(() => {
+    if (preloaderPhase !== 'done') return
+
+    const ctx = gsap.context(() => {
+      const overlay = overlayRef.current
+      const navbar = navbarRef.current
+      const headingEl = headingRef.current
+
+      if (!overlay || !navbar || !headingEl) return
+
+      const wordSpans = headingEl.querySelectorAll('.hero-word')
+      gsap.set(navbar, { y: '-100%' })
+      gsap.set(wordSpans, { opacity: 0, y: 24 })
+
+      let contentRevealed = false
+      const revealContent = () => {
+        if (contentRevealed) return
+        contentRevealed = true
+        gsap.to(navbar, { y: 0, duration: 0.5, ease: 'power2.out' })
+        gsap.to(wordSpans, {
+          opacity: 1,
+          y: 0,
+          duration: 0.5,
+          stagger: 0.03,
+          ease: 'power2.out',
+        })
+      }
+
+      const overlayTl = gsap.timeline({
+        onComplete: () => {
+          gsap.set(overlay, { clearProps: 'all' })
+          if (overlayRef.current) {
+            overlayRef.current.style.pointerEvents = 'none'
+            overlayRef.current.style.visibility = 'hidden'
+          }
+          revealContent()
+        },
+      })
+      overlayTl.to(overlay, {
+        y: '-100%',
+        duration: 0.8,
+        ease: 'power3.inOut',
+      })
+    })
+
+    return () => ctx.revert()
+  }, [preloaderPhase])
+
+  const handleNavClick = (href: string) => {
+    scrollToSection(href)
+    setMobileMenuOpen(false)
+    const id = href.replace('#', '')
+    setActiveSection(id)
+  }
+
+  return (
+    <section
+      id="hero"
+      className="relative min-h-screen overflow-hidden bg-[var(--color-bg-dark)]"
+      {...props}
+    >
+      {/* Preloader — fullscreen putih, lingkaran progress, teks SAA → Syahid Abdul Azis */}
+      <AnimatePresence>
+        {(preloaderPhase === 'loading' || (preloaderPhase === 'transitioning' && !preloaderWhiteHidden)) && (
+          <motion.div
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+            className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-[#f8f8f8]"
+            aria-hidden
+          >
+            <div className="relative flex h-[240px] w-[240px] items-center justify-center">
+              <svg
+                className="absolute -rotate-90"
+                width={240}
+                height={240}
+                aria-hidden
+              >
+                <circle
+                  cx={120}
+                  cy={120}
+                  r={CIRCLE_R}
+                  fill="transparent"
+                  stroke="rgba(0,0,0,0.03)"
+                  strokeWidth={1}
+                />
+                <circle
+                  ref={circleRef}
+                  cx={120}
+                  cy={120}
+                  r={CIRCLE_R}
+                  fill="transparent"
+                  stroke="#000000"
+                  strokeWidth={1.2}
+                  strokeLinecap="round"
+                  strokeDasharray={CIRCLE_CIRCUMFERENCE}
+                  strokeDashoffset={CIRCLE_CIRCUMFERENCE}
+                />
+              </svg>
+              <span
+                className="text-[10px] font-bold uppercase tracking-[0.4em] text-black opacity-80"
+                style={{ pointerEvents: 'none' }}
+              >
+                {preloaderText}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Transisi kotak — 10 kotak vertikal random order, dari bawah ke atas lalu exit ke atas */}
+      <AnimatePresence>
+        {preloaderPhase === 'transitioning' && (
+          <div
+            className="pointer-events-none fixed inset-0 z-[210] grid grid-cols-10"
+            aria-hidden
+          >
+            {Array.from({ length: 10 }).map((_, i) => {
+              const orderIndex = boxOrder.indexOf(i)
+              const delayIn = orderIndex * 0.075
+              const delayOut = orderIndex * 0.06
+              return (
+                <motion.div
+                  key={i}
+                  className="h-full w-full border-r border-white/5 last:border-r-0"
+                  initial={{ scaleY: 0 }}
+                  animate={{
+                    scaleY: transitionBoxesExiting ? 0 : 1,
+                    transition: {
+                      duration: transitionBoxesExiting ? 0.9 : 1.1,
+                      ease: [0.85, 0, 0.15, 1],
+                      delay: transitionBoxesExiting ? delayOut + 0.4 : delayIn,
+                    },
+                  }}
+                  style={{
+                    backgroundColor: 'var(--color-bg-dark)',
+                    transformOrigin: transitionBoxesExiting ? 'top' : 'bottom',
+                  }}
+                />
+              )
+            })}
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Overlay — ScrollTrigger: slide down then up setiap Hero masuk viewport (jalan saat phase 'done') */}
+      <div
+        ref={overlayRef}
+        className="fixed inset-0 z-[100] bg-[var(--color-bg-dark)]"
+        aria-hidden
+      />
+
+      {/* Navbar — fixed, motion.nav + layout spring; desktop hover expand, mobile dark */}
+      <motion.nav
+        ref={navbarRef}
+        layout
+        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
+        data-hovered={isNavHovered}
+        onMouseEnter={() => {
+          if (typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches) {
+            setIsNavHovered(true)
+          }
+        }}
+        onMouseLeave={() => setIsNavHovered(false)}
+        onClick={(e) => {
+          const el = e.target as HTMLElement
+          const isName = el.closest('a[href="#hero"]')
+          const isLinkOrButton = el.closest('a') ?? el.closest('button')
+          if (!isName && !isLinkOrButton) {
+            e.preventDefault()
+          }
+        }}
+        className={`group fixed left-0 top-0 z-[110] flex w-fit max-w-[90vw] items-center gap-2 overflow-hidden rounded-r-xl border border-y border-r border-white/15 bg-[var(--color-bg-dark)] px-3 py-2.5 text-white transition-[background-color,border-color] duration-300 sm:gap-3 sm:px-4 sm:py-3.5 md:left-0 md:group-data-[hovered=true]:border-white md:group-data-[hovered=true]:bg-white md:group-data-[hovered=true]:text-black ${mobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+        style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+      >
+        <a
+          href="#hero"
+          className="nav-ease relative inline-flex h-5 w-10 shrink-0 items-center overflow-hidden font-bold tracking-tight transition-[width] duration-300 sm:h-6 sm:w-12 md:w-10 md:group-data-[hovered=true]:w-48 md:pointer-events-auto"
+          style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+        >
+          <span
+            className="absolute left-0 top-0 whitespace-nowrap transition-opacity duration-300 md:group-data-[hovered=true]:opacity-0"
+            style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+          >
+            SAA
+          </span>
+          <span
+            className="absolute left-0 top-0 whitespace-nowrap opacity-0 transition-opacity duration-300 md:group-data-[hovered=true]:opacity-100"
+            style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+          >
+            Syahid Abdul Azis
+          </span>
+        </a>
+
+        {/* Desktop: link area melebar menyesuaikan isi; hanya area link/nama yang bisa diklik */}
+        <motion.div
+          className="hidden overflow-hidden md:flex md:items-center md:gap-4 md:pointer-events-none"
+          initial={false}
+          animate={{ width: isNavHovered ? 480 : 0 }}
+          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+        >
+          <div className="flex shrink-0 items-center gap-4 pl-2 pointer-events-auto">
+            {NAV_LINKS.map(({ label, href }) => (
+              <button
+                key={href}
+                type="button"
+                onClick={() => handleNavClick(href)}
+                className={`whitespace-nowrap text-sm transition-colors duration-300 hover:text-[var(--color-accent)] focus:outline-none focus:ring-0 focus-visible:outline-none ${
+                  activeSection === href.replace('#', '')
+                    ? 'text-[var(--color-accent)]'
+                    : 'text-white'
+                }`}
+                style={{
+                  transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Hamburger — fade out 150ms, no delay; desktop hilang saat hover; hanya nama & link yang navigasi */}
+        <button
+          type="button"
+          aria-label="Toggle menu"
+          className="ml-auto shrink-0 p-1.5 opacity-100 transition-opacity duration-150 delay-0 outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 sm:p-2 md:pointer-events-none md:group-data-[hovered=true]:opacity-0"
+          style={{ WebkitTapHighlightColor: 'transparent' }}
+          onClick={() => setMobileMenuOpen((o) => !o)}
+        >
+          <Menu className="h-5 w-5 text-white transition-colors duration-150 delay-0 md:group-data-[hovered=true]:text-black" />
+        </button>
+      </motion.nav>
+
+      {/* Mobile fullscreen menu — slide dari atas, bg #f3f4f6, link hover geser + #c8ff00 + underline */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ y: '-100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '-100%' }}
+            transition={{ duration: 0.8, ease: [0.77, 0, 0.175, 1] }}
+            className="fixed inset-0 z-40 flex flex-col items-center justify-between bg-[#f3f4f6] px-6 py-14 text-black md:hidden"
+          >
+            <div className="text-sm font-bold tracking-[0.3em]">
+              Syahid Abdul Azis
+            </div>
+            <div className="flex flex-col items-center gap-6">
+              {NAV_LINKS.map(({ label, href }, i) => (
+                <motion.button
+                  key={href}
+                  type="button"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -16 }}
+                  transition={{ delay: i * 0.05 }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleNavClick(href)
+                  }}
+                  className="text-xl font-medium text-black transition-colors duration-300 hover:text-[#c8ff00] md:text-2xl"
+                  style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+                >
+                  {label}
+                </motion.button>
+              ))}
+            </div>
+            <div className="flex flex-col items-center gap-4">
+              <button
+                type="button"
+                aria-label="Tutup menu"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setMobileMenuOpen(false)
+                }}
+                className="p-2 text-black transition-colors duration-300 hover:text-[#c8ff00]"
+                style={{ transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+              >
+                <X className="h-6 w-6" />
+              </button>
+              <span className="text-[10px] uppercase tracking-widest opacity-50">
+                Close Menu
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 12-column vertical grid background + animasi hujan */}
+      <div className="absolute inset-0 grid grid-cols-12" aria-hidden>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div
+            key={i}
+            className="relative border-r border-[var(--color-white)]/[0.03] last:border-r-0"
+          >
+            <span
+              className="hero-rain-drop"
+              style={{
+                animationDuration: `${2.8 + (i % 5) * 0.4}s`,
+                animationDelay: `${(i * 0.7) % 3}s`,
+              }}
+            />
+            {(i % 3 !== 1) && (
+              <span
+                className="hero-rain-drop"
+                style={{
+                  animationDuration: `${3.2 + (i % 4) * 0.5}s`,
+                  animationDelay: `${(i * 0.3 + 1.5) % 4}s`,
+                }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Hero content */}
+      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 py-24 pt-28 text-center">
+        <p className="mb-2 font-medium tracking-wide text-[var(--color-white)]/70">
+          Syahid Abdul Azis
+        </p>
+        <p className="mb-6 text-sm uppercase tracking-widest text-[var(--color-accent)]">
+          <span>{jobTitleDisplay}</span>
+          <span className="typewriter-cursor">|</span>
+        </p>
+
+        <div
+          ref={headingRef}
+          className="mx-auto max-w-5xl text-center text-[20px] font-bold leading-tight tracking-[0.05em] text-[var(--color-white)] sm:text-[26px] md:text-[32px] lg:text-[44px]"
+          style={{ fontFamily: 'var(--font-hero-heading)' }}
+        >
+          {words.map((word, i) => (
+            <span key={i} className="hero-word inline-block pr-3">
+              {word}
+            </span>
+          ))}
+        </div>
+
+        {/* Toggle pill — responsive */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <span className="text-xs text-[var(--color-white)]/60 sm:text-sm">
+            Tampilkan foto
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={photosVisible}
+            onClick={() => setPhotosVisible((v) => !v)}
+            className={`relative h-7 w-12 rounded-full transition-colors sm:h-8 sm:w-14 md:h-9 md:w-16 ${
+              photosVisible
+                ? 'bg-[var(--color-accent)]'
+                : 'bg-[var(--color-white)]/20'
+            }`}
+          >
+            <span
+              className={`absolute top-1 h-5 w-5 rounded-full bg-[var(--color-white)] shadow transition-transform sm:h-6 sm:w-6 sm:top-1 md:h-7 md:w-7 md:top-1 ${
+                photosVisible ? 'left-6 sm:left-7 md:left-9' : 'left-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* 3 portrait photos — taruh file di public/photos/ (portrait-1.jpg, portrait-2.jpg, portrait-3.jpg) */}
+        <AnimatePresence>
+          {photosVisible && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="relative mt-12 flex items-end justify-center gap-4 md:gap-8"
+            >
+              <motion.div
+                initial={{ opacity: 0, x: -40, rotate: -6 }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                  rotate: -6,
+                  transition: { type: 'spring', stiffness: 200, damping: 20 },
+                }}
+                exit={{ opacity: 0, x: -20 }}
+                className="h-48 w-36 overflow-hidden rounded-2xl bg-zinc-800 shadow-2xl shadow-black/50 md:h-64 md:w-44"
+              >
+                <img
+                  src={HERO_PHOTOS[0]}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: -30 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  transition: {
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 20,
+                    delay: 0.05,
+                  },
+                }}
+                exit={{ opacity: 0, y: -20 }}
+                className="h-56 w-40 overflow-hidden rounded-2xl bg-zinc-800 shadow-2xl shadow-black/50 md:h-72 md:w-48"
+              >
+                <img
+                  src={HERO_PHOTOS[1]}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: 40, rotate: 6 }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                  rotate: 6,
+                  transition: {
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 20,
+                    delay: 0.1,
+                  },
+                }}
+                exit={{ opacity: 0, x: 20 }}
+                className="h-48 w-36 overflow-hidden rounded-2xl bg-zinc-800 shadow-2xl shadow-black/50 md:h-64 md:w-44"
+              >
+                <img
+                  src={HERO_PHOTOS[2]}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* CTA buttons */}
+        <div className="mt-14 flex flex-wrap items-center justify-center gap-4">
+          <a
+            href="/syahid-cv-ats.pdf"
+            download
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--color-accent)] px-8 py-3 font-semibold text-[var(--color-bg-dark)] transition-transform hover:scale-105 active:scale-100"
+          >
+            <Download className="h-5 w-5" />
+            Unduh CV
+          </a>
+          <button
+            type="button"
+            onClick={() => handleNavClick('#contact')}
+            className="rounded-full border-2 border-[var(--color-white)]/40 px-8 py-3 font-semibold text-[var(--color-white)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+          >
+            Contact Me
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+import type { SectionProps } from '../../types'
+
+const ROWS = [
+  {
+    items: ['REACT', 'NEXT.JS', 'TYPESCRIPT'],
+    badgeStyle: { backgroundColor: '#0ea5e9', color: '#ffffff' },
+    rowRotate: -2,
+  },
+  {
+    items: ['GSAP', 'FRAMER MOTION', 'SPLINE'],
+    badgeStyle: { backgroundColor: '#00ff87', color: '#0a0a0a' },
+    rowRotate: 5,
+  },
+  {
+    items: ['TAILWIND', 'CSS', 'HTML'],
+    badgeStyle: { backgroundColor: '#ffffff', color: '#0a0a0a' },
+    rowRotate: -2,
+  },
+  {
+    items: ['CONTENTFUL', 'VERCEL', 'VITE'],
+    badgeStyle: { backgroundColor: '#ff6b00', color: '#ffffff' },
+    rowRotate: 4,
+  },
+  {
+    items: ['NODE.JS', 'POSTGRESQL', 'MONGODB'],
+    badgeStyle: { backgroundColor: '#ff3333', color: '#ffffff' },
+    rowRotate: 3,
+  },
+] as const
+
+const BADGE_REPEAT = 10
+
+function MarqueeRow({
+  items,
+  badgeStyle,
+}: {
+  items: readonly string[]
+  badgeStyle: { backgroundColor: string; color: string }
+}) {
+  const renderBadges = (blockKey: string) =>
+    Array.from({ length: BADGE_REPEAT }).flatMap((_, copyIndex) =>
+      items.map((item, i) => (
+        <span
+          key={`${blockKey}-${copyIndex}-${i}`}
+          className="tech-badge mx-2.5 inline-block rounded px-6 py-2.5 text-xl font-bold uppercase"
+          style={badgeStyle}
+        >
+          {item}
+        </span>
+      ))
+    )
+  return (
+    <div className="marquee-row flex w-full overflow-hidden whitespace-nowrap">
+      <div className="marquee-content flex">
+        <span className="flex shrink-0 items-center gap-0">
+          {renderBadges('a')}
+        </span>
+        <span className="flex shrink-0 items-center gap-0">
+          {renderBadges('b')}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export function Marquee(props: SectionProps) {
+  return (
+    <>
+      <style>{`
+        .marquee-content {
+          animation: marquee-scroll 20s linear infinite;
+        }
+        /* Baris 2 dan Baris 4 gerak ke kanan */
+        .marquee-container > div:nth-child(2) .marquee-content,
+        .marquee-container > div:nth-child(4) .marquee-content {
+          animation-direction: reverse;
+        }
+        @keyframes marquee-scroll {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
+      `}</style>
+      <section
+        id="marquee"
+        className="relative min-h-[90vh] overflow-hidden bg-[var(--color-bg-dark)] pt-80 pb-80"
+        {...props}
+      >
+        {/* Grid 12 kolom + efek hujan (terhubung dengan Hero) */}
+        <div className="absolute inset-0 grid grid-cols-12" aria-hidden>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div
+              key={i}
+              className="relative border-r border-[var(--color-white)]/[0.03] last:border-r-0"
+            >
+              <span
+                className="hero-rain-drop"
+                style={{
+                  animationDuration: `${2.8 + (i % 5) * 0.4}s`,
+                  animationDelay: `${(i * 0.7) % 3}s`,
+                }}
+              />
+              {(i % 3 !== 1) && (
+                <span
+                  className="hero-rain-drop"
+                  style={{
+                    animationDuration: `${3.2 + (i % 4) * 0.5}s`,
+                    animationDelay: `${(i * 0.3 + 1.5) % 4}s`,
+                  }}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Container utama: dirotasi -3deg, lebar 150vw agar tidak kepotong */}
+        <div
+          className="absolute left-1/2 top-1/2 flex flex-col gap-6"
+          style={{
+            width: '150vw',
+            transform: 'translate(-50%, -50%) rotate(-3deg)',
+          }}
+        >
+          <div className="marquee-container flex flex-col gap-6">
+            {ROWS.map((row, i) => (
+              <div
+                key={i}
+                className="w-full"
+                style={{ transform: `rotate(${row.rowRotate}deg)` }}
+              >
+                <MarqueeRow
+                  items={row.items}
+                  badgeStyle={row.badgeStyle}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Kotak My Tech Stack — center, z-20 (diperbesar/dipertinggi) */}
+        <div
+          className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-2xl px-6 py-16 shadow-xl md:px-8 md:py-18"
+          style={{ backgroundColor: '#F9F6EE' }}
+        >
+          <span className="text-5xl font-bold leading-tight tracking-tight text-neutral-900 md:text-7xl">
+            My Tech Stack
+          </span>
+        </div>
+      </section>
+    </>
+  )
+}
+import { useEffect, useRef } from 'react'
+import type { SectionProps } from '../../types'
+
+function clamp(value: number, min: number, max: number): number {
+  if (value < min) return min
+  if (value > max) return max
+  return value
+}
+
+export function PortalTransition(props: SectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const curtainRef = useRef<HTMLDivElement | null>(null)
+  const textRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const curtain = curtainRef.current
+    const text = textRef.current
+
+    if (!section || !curtain || !text) return
+
+    const handleScroll = () => {
+      const scrollY = window.scrollY
+      const sectionTop = section.offsetTop
+      const total = section.offsetHeight - window.innerHeight
+
+      if (total <= 0) {
+        curtain.style.transform = 'translateY(-100%)'
+        text.style.opacity = '0'
+        return
+      }
+
+      const rawProgress = (scrollY - sectionTop) / total
+      const progress = clamp(rawProgress, 0, 1)
+
+      let curtainTranslate = -100
+      if (progress <= 0) {
+        curtainTranslate = -100
+      } else if (progress < 0.4) {
+        const t = progress / 0.4
+        curtainTranslate = -100 + t * 100
+      } else if (progress < 0.5) {
+        curtainTranslate = 0
+      } else {
+        const t = (progress - 0.5) / 0.5
+        curtainTranslate = 0 - t * 100
+      }
+
+      curtain.style.transform = `translateY(${curtainTranslate}%)`
+
+      let textOpacity = 0
+      if (progress >= 0.35 && progress < 0.45) {
+        const t = (progress - 0.35) / (0.45 - 0.35)
+        textOpacity = t
+      } else if (progress >= 0.45 && progress < 0.5) {
+        textOpacity = 1
+      } else if (progress >= 0.5 && progress < 0.6) {
+        const t = (progress - 0.5) / (0.6 - 0.5)
+        textOpacity = 1 - t
+      } else {
+        textOpacity = 0
+      }
+
+      text.style.opacity = String(textOpacity)
+      text.style.transform = `translateY(${(1 - textOpacity) * 10}px)`
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
+
+  return (
+    <section
+      ref={sectionRef}
+      id="portal-transition"
+      className="relative w-full"
+      style={{ height: '200vh', backgroundColor: '#ffffff' }}
+      {...props}
+    >
+      <div
+        ref={curtainRef}
+        className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none"
+        style={{
+          backgroundColor: '#0a0a0a',
+          transform: 'translateY(-100%)',
+          willChange: 'transform',
+        }}
+      >
+        <div
+          ref={textRef}
+          className="pointer-events-none select-none text-center font-bold tracking-tight text-[var(--color-white)]"
+          style={{
+            opacity: 0,
+            transform: 'translateY(10px)',
+            fontSize: 'clamp(2.25rem, 6vw, 3.75rem)',
+            letterSpacing: '0.2em',
+          }}
+        >
+          SYAHID ABDUL AZIS
+        </div>
+      </div>
+    </section>
+  )
+}
+
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
+import { ExternalLink } from 'lucide-react'
+import type { SectionProps } from '../../types'
+
+const useMousePosition = () => {
+  const [pos, setPos] = useState({ x: 0, y: 0 })
+  useEffect(() => {
+    const update = (e: MouseEvent) => setPos({ x: e.clientX, y: e.clientY })
+    window.addEventListener('mousemove', update)
+    return () => window.removeEventListener('mousemove', update)
+  }, [])
+  return pos
+}
+
+const useIsDesktop = () => {
+  const [isDesktop, setIsDesktop] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)')
+    const update = () => setIsDesktop(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  return isDesktop
+}
+
+const SECTION_LABEL = '02'
+const SECTION_SUBLABEL = 'Proyek'
+
+type StarItem = { label: string; content: string }
+
+type Project = {
+  id: string
+  number: string
+  title: string
+  brief: string
+  tech: string[]
+  liveUrl?: string
+  star: StarItem[]
+}
+
+/** Data dummy — nanti diganti dari Contentful via src/lib/contentful.ts */
+const PROJECTS: Project[] = [
+  {
+    id: 'devtracker',
+    number: '01',
+    title: 'DevTracker',
+    brief:
+      'Aplikasi manajemen tugas untuk developer tim kecil dengan fitur real-time update dan integrasi GitHub.',
+    tech: ['React', 'TypeScript', 'Node.js', 'MongoDB', 'Socket.io'],
+    liveUrl: '#',
+    star: [
+      {
+        label: 'Situation',
+        content:
+          'Tim developer sering kehilangan track progress task karena menggunakan tools yang terpisah-pisah.',
+      },
+      {
+        label: 'Task',
+        content:
+          'Membangun aplikasi full-stack task management yang terintegrasi dengan GitHub API dan mendukung kolaborasi real-time.',
+      },
+      {
+        label: 'Action',
+        content:
+          'React + TypeScript untuk front-end, Node.js + Express untuk back-end, MongoDB untuk database, Socket.io untuk real-time.',
+      },
+      {
+        label: 'Result',
+        content:
+          'Waktu standup meeting berkurang 40%. Tim dapat melacak semua task dalam satu platform terintegrasi.',
+      },
+    ],
+  },
+  {
+    id: 'storekit',
+    number: '02',
+    title: 'StoreKit',
+    brief:
+      'Platform e-commerce dengan manajemen inventaris otomatis dan dashboard analytics real-time untuk UMKM.',
+    tech: ['Next.js', 'PostgreSQL', 'Stripe', 'Chart.js'],
+    liveUrl: '#',
+    star: [
+      {
+        label: 'Situation',
+        content:
+          'UMKM lokal kesulitan mengelola stok dan memantau performa penjualan secara real-time.',
+      },
+      {
+        label: 'Task',
+        content:
+          'Membangun platform e-commerce full-stack dengan sistem inventaris otomatis dan laporan penjualan harian.',
+      },
+      {
+        label: 'Action',
+        content:
+          'Next.js untuk SSR, PostgreSQL untuk database relasional, Stripe untuk payment, Chart.js untuk analytics dashboard.',
+      },
+      {
+        label: 'Result',
+        content:
+          '3 UMKM berhasil go-online dalam 2 minggu. Rata-rata waktu pengelolaan stok berkurang 60%.',
+      },
+    ],
+  },
+  {
+    id: 'linguaai',
+    number: '03',
+    title: 'LinguaAI',
+    brief:
+      'Platform belajar bahasa dengan AI sebagai tutor personal yang adaptif sesuai level pengguna.',
+    tech: ['React', 'FastAPI', 'OpenAI API', 'Supabase'],
+    liveUrl: '#',
+    star: [
+      {
+        label: 'Situation',
+        content:
+          'Aplikasi belajar bahasa yang ada tidak personal — semua pengguna mendapat konten yang sama.',
+      },
+      {
+        label: 'Task',
+        content:
+          'Membangun platform adaptive learning dengan integrasi OpenAI API untuk percakapan natural.',
+      },
+      {
+        label: 'Action',
+        content:
+          'React + Vite untuk front-end, FastAPI untuk back-end, OpenAI API untuk AI tutor, Supabase untuk auth dan database.',
+      },
+      {
+        label: 'Result',
+        content:
+          'Beta tester melaporkan peningkatan vocab 3x lebih cepat dibanding metode konvensional.',
+      },
+    ],
+  },
+]
+
+const TOOLTIP_OFFSET_X = 20
+const TOOLTIP_OFFSET_Y = 14
+const TOOLTIP_WIDTH = 300
+
+/** Tooltip yang mengikuti kursor, di-portal ke body. */
+function StarTooltip({ item, mouseX, mouseY }: { item: StarItem; mouseX: number; mouseY: number }) {
+  const flip = mouseX + TOOLTIP_WIDTH + TOOLTIP_OFFSET_X > window.innerWidth
+  const left = flip ? mouseX - TOOLTIP_WIDTH - TOOLTIP_OFFSET_X : mouseX + TOOLTIP_OFFSET_X
+  const top = mouseY + TOOLTIP_OFFSET_Y
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.15 }}
+      className="pointer-events-none fixed z-[9999] w-[280px] max-w-[300px] rounded-xl border border-white/15 bg-[#111111] p-4 shadow-2xl"
+      style={{ left, top }}
+    >
+      <p className="font-semibold text-[#ffffff]">{item.label}</p>
+      <p className="mt-2 text-sm text-[#ffffff]/80">{item.content}</p>
+    </motion.div>
+  )
+}
+
+/** Satu proyek: baris atas (nomor + judul + Live + brief + tech), baris bawah (STAR | mockup). */
+function ProjectRow({
+  project,
+  index,
+  total,
+}: {
+  project: Project
+  index: number
+  total: number
+}) {
+  const rowRef = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({
+    target: rowRef,
+    offset: ['start end', 'center center'],
+  })
+  const xLeft = useTransform(scrollYProgress, [0, 1], [-48, 0])
+  const xRight = useTransform(scrollYProgress, [0, 1], [48, 0])
+  const opacity = useTransform(scrollYProgress, [0, 0.4], [0, 1])
+
+  return (
+    <li className="relative">
+      <article ref={rowRef} className="relative py-12 md:py-16">
+        {/* Baris atas (full width): nomor samar + judul + tombol Live (flex justify-between) + brief + tech */}
+        <motion.div style={{ x: xLeft, opacity }} className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <span
+                className="select-none font-bold text-[#ffffff]/[0.06]"
+                style={{ fontSize: 'clamp(3rem, 10vw, 6rem)', lineHeight: 1 }}
+                aria-hidden
+              >
+                {project.number}
+              </span>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#ffffff] md:text-3xl lg:text-4xl">
+                {project.title}
+              </h2>
+            </div>
+          </div>
+          <p className="mt-3 max-w-xl text-lg leading-relaxed text-[#ffffff]/80">
+            {project.brief}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {project.tech.map((t) => (
+              <span
+                key={t}
+                className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-sm font-medium text-[#ffffff]/90"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Baris bawah: 2 kolom — kiri = STAR list, kanan = mockup saja */}
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+          <motion.div style={{ x: xLeft, opacity }} className="relative z-10 flex flex-col">
+            <span className="text-[10px] font-medium uppercase tracking-widest text-[#ffffff]/50">
+              STAR method
+            </span>
+            <StarSections items={project.star} />
+          </motion.div>
+          <motion.div style={{ x: xRight, opacity }} className="relative flex flex-col md:row-start-1 md:col-start-2">
+            <div
+              className="relative min-h-[240px] flex-1 rounded-lg border border-white/15 bg-[#0a0a0a]"
+              aria-hidden
+            >
+              {project.liveUrl && (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute top-3 right-3 inline-flex items-center gap-2 rounded-full border-2 border-white/25 bg-[#0a0a0a] px-4 py-2 text-sm font-semibold text-[#ffffff] transition-[border-color,background-color,color] duration-200 hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)] hover:text-[#0a0a0a]"
+                >
+                  Live website
+                  <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
+              )}
+              <div className="flex h-full items-center justify-center text-[#ffffff]/25">
+                <span className="text-sm font-medium">Mockup</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </article>
+      {index < total - 1 && (
+        <div className="mx-auto max-w-4xl border-t border-white/12" aria-hidden />
+      )}
+    </li>
+  )
+}
+
+/** STAR sections: label; desktop = cursor-following tooltip via portal, mobile = expand inline. */
+function StarSections({ items }: { items: StarItem[] }) {
+  const [hoveredItem, setHoveredItem] = useState<StarItem | null>(null)
+  const mouse = useMousePosition()
+  const isDesktop = useIsDesktop()
+  const hoveredIndex = hoveredItem ? items.findIndex((i) => i === hoveredItem) : -1
+
+  const tooltipPortal =
+    isDesktop &&
+    hoveredItem &&
+    createPortal(
+      <AnimatePresence>
+        <StarTooltip
+          key={hoveredItem.label}
+          item={hoveredItem}
+          mouseX={mouse.x}
+          mouseY={mouse.y}
+        />
+      </AnimatePresence>,
+      document.body
+    )
+
+  return (
+    <>
+      <div className="mt-2 border-t border-white/12 first:border-t-0">
+        {items.map((item, i) => (
+          <div
+            key={item.label}
+            className="group cursor-default border-t border-white/12 py-4 first:border-t-0 transition-colors hover:bg-white/[0.04]"
+            onMouseEnter={() => setHoveredItem(item)}
+            onMouseLeave={() => setHoveredItem(null)}
+          >
+            <p
+              className={`text-base font-semibold text-[#ffffff] md:text-lg ${hoveredIndex === i ? 'text-[#ffffff]' : ''}`}
+            >
+              {item.label}
+            </p>
+            {/* Mobile: expand content inline below label (height 0 → auto) */}
+            <motion.div
+              initial={false}
+              animate={{ height: hoveredIndex === i ? 'auto' : 0 }}
+              transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+              className="overflow-hidden md:hidden"
+            >
+              <p className="pt-2 text-sm leading-relaxed text-[#ffffff]/90">
+                {item.content}
+              </p>
+            </motion.div>
+          </div>
+        ))}
+      </div>
+      {tooltipPortal}
+    </>
+  )
+}
+
+export function Portfolio(props: SectionProps) {
+  return (
+    <section
+      id="portfolio"
+      className="relative overflow-hidden bg-[#0a0a0a] py-16 text-[#ffffff] md:py-24"
+      {...props}
+    >
+      {/* Hujan code — warna lengkap VSCode, isi bervariasi */}
+      <div className="portfolio-rain absolute inset-0 grid grid-cols-12" aria-hidden>
+        {(() => {
+          // Palet lengkap VSCode Dark+ / Cursor
+          const K = '#C586C0'        // keyword (ungu)
+          const S = '#CE9178'       // string (oranye)
+          const F = '#DCDCAA'       // function (kuning)
+          const T = '#4EC9B0'       // type (teal)
+          const V = '#9CDCFE'       // variable/param (biru terang)
+          const O = '#D4D4D4'      // operator/default (abu)
+          const B = '#569CD6'       // bracket/control (biru)
+          const N = '#B5CEA8'       // number (hijau)
+          const C = '#6A9955'       // comment (hijau gelap)
+          const P = '#C586C0'      // property (ungu)
+          const pool: { t: string; c: string }[] = [
+            { t: 'if', c: K }, { t: 'else', c: K }, { t: 'for', c: K }, { t: 'while', c: K },
+            { t: 'switch', c: K }, { t: 'case', c: K }, { t: 'try', c: K }, { t: 'catch', c: K },
+            { t: 'const', c: K }, { t: 'let', c: K }, { t: 'var', c: K }, { t: 'return', c: K },
+            { t: 'import', c: K }, { t: 'export', c: K }, { t: 'from', c: K }, { t: 'default', c: K },
+            { t: 'async', c: K }, { t: 'await', c: K }, { t: 'class', c: K }, { t: 'extends', c: K },
+            { t: 'new', c: K }, { t: 'this', c: K }, { t: 'typeof', c: K }, { t: 'null', c: K },
+            { t: 'true', c: K }, { t: 'false', c: K }, { t: '=>', c: O }, { t: '?.', c: O },
+            { t: '.md', c: S }, { t: '.json', c: S }, { t: '.ts', c: S }, { t: '.tsx', c: S },
+            { t: '.js', c: S }, { t: '.css', c: S }, { t: '.html', c: S }, { t: '.vue', c: S },
+            { t: 'getElementById', c: F }, { t: 'querySelector', c: F }, { t: 'addEventListener', c: F },
+            { t: 'fetch', c: F }, { t: 'useEffect', c: F }, { t: 'useState', c: F }, { t: 'map', c: F },
+            { t: 'filter', c: F }, { t: 'reduce', c: F }, { t: 'push', c: F }, { t: 'log', c: F },
+            { t: 'parse', c: F }, { t: 'stringify', c: F }, { t: 'createElement', c: F },
+            { t: 'string', c: T }, { t: 'number', c: T }, { t: 'boolean', c: T }, { t: 'void', c: T },
+            { t: 'Promise', c: T }, { t: 'Array', c: T }, { t: 'Object', c: T }, { t: 'React', c: T },
+            { t: 'npm', c: P }, { t: 'yarn', c: P }, { t: 'node', c: P }, { t: 'react', c: P },
+            { t: 'vue', c: P }, { t: 'next', c: P }, { t: 'tailwind', c: P }, { t: 'git', c: P },
+            { t: '{', c: B }, { t: '}', c: B }, { t: '[', c: B }, { t: ']', c: B },
+            { t: '(', c: V }, { t: ')', c: V }, { t: '<', c: O }, { t: '>', c: O },
+            { t: ';', c: O }, { t: '=', c: O }, { t: '+', c: O }, { t: '&&', c: O }, { t: '||', c: O },
+            { t: '0', c: N }, { t: '1', c: N }, { t: '404', c: N }, { t: '200', c: N },
+            { t: '// TODO', c: C }, { t: '// fix', c: C }, { t: '...props', c: V }, { t: '...rest', c: V },
+          ]
+          const L = pool.length
+          const durationMin = 10
+          return Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="relative">
+              <span
+                className="portfolio-code-drop"
+                style={{
+                  color: pool[(i * 5) % L].c,
+                  animationDuration: `${durationMin + (i % 5) * 1.6}s`,
+                  animationDelay: `${(i * 0.9) % 4}s`,
+                }}
+              >
+                {pool[(i * 5) % L].t}
+              </span>
+              <span
+                className="portfolio-code-drop"
+                style={{
+                  color: pool[(i * 7 + 3) % L].c,
+                  animationDuration: `${durationMin + 3 + (i % 4) * 1.2}s`,
+                  animationDelay: `${(i * 0.4 + 1.2) % 3}s`,
+                }}
+              >
+                {pool[(i * 7 + 3) % L].t}
+              </span>
+              {(i % 3 !== 1) && (
+                <span
+                  className="portfolio-code-drop"
+                  style={{
+                    color: pool[(i * 11 + 3) % L].c,
+                    animationDuration: `${durationMin + 5 + (i % 3) * 1.4}s`,
+                    animationDelay: `${(i * 0.6 + 2.5) % 5}s`,
+                  }}
+                >
+                  {pool[(i * 11 + 3) % L].t}
+                </span>
+              )}
+            </div>
+          ))
+        })()}
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl px-6 md:pl-16 md:pr-8">
+        <header className="mb-10 md:mb-14">
+          <span className="text-lg font-bold text-[#ffffff] md:text-xl">
+            {SECTION_LABEL} — <span className="font-normal text-[#ffffff]/60">{SECTION_SUBLABEL}</span>
+          </span>
+        </header>
+
+        <ul className="space-y-0">
+          {PROJECTS.map((project, index) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              index={index}
+              total={PROJECTS.length}
+            />
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+import { useEffect, useRef } from 'react'
+import gsap from 'gsap'
+import type { SectionProps } from '../../types'
+import { SKILLS } from '../../data/skills'
+
+export function Skills(props: SectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const cancelledRef = useRef(false)
+  const ctxRef = useRef<ReturnType<typeof gsap.context> | undefined>(undefined)
+  const resizeObserverRef = useRef<ResizeObserver | null>(null)
+  const pinWrapperRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const track = trackRef.current
+    if (!section || !track) return
+
+    cancelledRef.current = false
+    const isDesktop = window.matchMedia('(min-width: 768px)').matches
+    if (!isDesktop) return
+
+    let setupDone = false
+    void import('gsap/ScrollTrigger').then(({ ScrollTrigger }) => {
+      gsap.registerPlugin(ScrollTrigger)
+
+      const runSetup = () => {
+        if (cancelledRef.current || setupDone) return
+        const pinTarget = pinWrapperRef.current
+        if (!pinTarget) return
+
+        const cardCount = SKILLS.length
+        const visibleCards = Math.min(cardCount, 3)
+        const baseDistance = track.scrollWidth - window.innerWidth
+        const minDistance =
+          visibleCards > 1
+            ? baseDistance + window.innerWidth * 0.25
+            : baseDistance
+        const scrollDistance = Math.max(baseDistance, minDistance, 0)
+
+        if (scrollDistance <= 0) return
+
+        setupDone = true
+
+        ctxRef.current = gsap.context(() => {
+          section.style.height = `${window.innerHeight + scrollDistance}px`
+          section.style.overflow = 'hidden'
+
+          try {
+            ScrollTrigger.create({
+              trigger: pinTarget,
+              pin: true,
+              start: 'top top',
+              end: () => '+=' + scrollDistance,
+              scrub: 1,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            })
+          } catch {
+            // ignore pin errors
+          }
+
+          gsap.to(track, {
+            x: () => -scrollDistance,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: pinTarget,
+              start: 'top top',
+              end: () => '+=' + scrollDistance,
+              scrub: 1,
+            },
+          })
+        }, section)
+      }
+
+      const trySetup = () => {
+        if (cancelledRef.current || setupDone) return
+        if (track.scrollWidth <= window.innerWidth) return
+        runSetup()
+      }
+
+      trySetup()
+      const ro = new ResizeObserver(() => {
+        if (setupDone) {
+          ScrollTrigger.refresh()
+          return
+        }
+        trySetup()
+      })
+      ro.observe(track)
+      resizeObserverRef.current = ro
+    })
+
+    return () => {
+      cancelledRef.current = true
+      resizeObserverRef.current?.disconnect()
+      resizeObserverRef.current = null
+      ctxRef.current?.revert()
+    }
+  }, [])
+
+  return (
+    <section
+      id="skills"
+      ref={sectionRef}
+      className="relative bg-[#0a0a0a] text-[#ffffff]"
+      {...props}
+    >
+      {/* Heading statis — tidak ikut animation, scroll normal */}
+      <div className="relative z-10 flex flex-col items-center pt-16 text-center md:pt-24">
+        <span className="text-lg font-bold text-[#ffffff] md:text-xl">
+          03 — <span className="font-normal text-[#ffffff]/60">Keahlian</span>
+        </span>
+        <h2
+          className="mt-4 font-extrabold tracking-tight text-[#ffffff]"
+          style={{ fontSize: 'clamp(5rem, 14vw, 11rem)', lineHeight: 1 }}
+        >
+          Skills
+        </h2>
+      </div>
+
+      {/* Pin target: wrapper kartu dipin setelah heading lewat */}
+      <div ref={pinWrapperRef} className="md:min-h-screen">
+        {/* Track — kartu bergerak horizontal (desktop), stack vertikal di mobile */}
+        <div className="h-screen w-full overflow-hidden">
+          <div
+            ref={trackRef}
+            className="flex h-full flex-col items-center gap-6 pl-6 pr-6 md:flex-row md:items-center md:gap-8 md:pl-20 md:pr-0"
+            style={{ width: 'max-content' }}
+          >
+            {SKILLS.map((category) => (
+            <article
+              key={category.id}
+              className="relative flex h-auto w-full min-h-[400px] min-w-0 flex-col justify-start overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#111111] px-8 pb-10 pt-8 shadow-xl md:h-[68vh] md:w-[80vw] md:min-w-[80vw] md:px-10 md:pb-10 md:pt-10"
+            >
+              {/* Pojok kanan atas: label kategori */}
+              <div className="flex justify-end">
+                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#ffffff]/50">
+                  {category.category}
+                </p>
+              </div>
+
+              {/* Grid icon skill */}
+              <div className="mt-6 grid grid-cols-3 items-center justify-items-center gap-x-8 gap-y-6 md:grid-cols-4 md:gap-x-10 md:gap-y-8">
+                {category.items.map((skill) => (
+                  <div
+                    key={skill.name}
+                    className="group flex flex-col items-center justify-center gap-2"
+                    title={skill.name}
+                  >
+                    {skill.icon ? (
+                      <img
+                        src={`/icons/${skill.icon}`}
+                        alt={skill.name}
+                        className="h-12 w-12 object-contain md:h-14 md:w-14"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/8 text-sm font-bold text-[#ffffff] md:h-14 md:w-14">
+                        {skill.name.slice(0, 2)}
+                      </div>
+                    )}
+                    <span className="text-center text-xs font-medium text-[#ffffff]/60 transition-colors group-hover:text-[#ffffff] md:text-sm">
+                      {skill.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Pojok kanan bawah: nomor samar */}
+              <div className="pointer-events-none absolute bottom-6 right-8 select-none">
+                <span
+                  className="font-bold text-[#ffffff]/[0.06]"
+                  style={{ fontSize: 'clamp(5rem, 10vw, 8rem)', lineHeight: 1 }}
+                >
+                  {category.number}
+                </span>
+              </div>
+            </article>
+          ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+import type { SectionProps } from '../../types'
+import { TESTIMONIALS } from '../../data/testimonials'
+
+const COLUMN_COUNT = 3
+
+export function Testimonials(props: SectionProps) {
+  const columns: typeof TESTIMONIALS[] = Array.from({ length: COLUMN_COUNT }, () => [])
+
+  TESTIMONIALS.forEach((item, index) => {
+    const colIndex = index % COLUMN_COUNT
+    columns[colIndex].push(item)
+  })
+
+  const speeds = ['testimonials-marquee--slow', 'testimonials-marquee--medium', 'testimonials-marquee--fast'] as const
+
+  return (
+    <section
+      id="testimonials"
+      className="relative bg-[#ffffff] py-20 text-[#0a0a0a] md:py-28"
+      {...props}
+    >
+      <div className="mx-auto flex max-w-6xl flex-col gap-16 px-6 md:px-10">
+        <header className="space-y-4 text-center md:self-end md:max-w-3xl md:text-right">
+          <p className="text-lg font-bold uppercase tracking-[0.25em] text-[#0a0a0a]/60 md:text-xl">
+            05 — <span className="font-normal">Testimoni</span>
+          </p>
+          <h2
+            className="font-extrabold tracking-tight text-[#0a0a0a]"
+            style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'clamp(2.5rem, 5vw, 3.25rem)',
+              lineHeight: 1.1,
+            }}
+          >
+            Testimoni klien tentang kolaborasi dan hasil yang mereka rasakan.
+          </h2>
+        </header>
+
+        <div className="grid gap-6 md:grid-cols-3">
+          {columns.map((items, colIndex) => {
+            const looped = [...items, ...items]
+            const speedClass = speeds[colIndex] ?? speeds[1]
+
+            return (
+              <div
+                key={colIndex}
+                className="relative flex h-[440px] overflow-hidden md:h-[520px]"
+              >
+                <div
+                  className={`testimonials-marquee flex w-full flex-col gap-4 ${speedClass}`}
+                  style={{ willChange: 'transform' }}
+                >
+                  {looped.map((item) => (
+                    <article
+                      key={`${item.id}-${item.quote.slice(0, 16)}`}
+                      className="flex flex-col gap-4 rounded-[1.75rem] border border-[#0a0a0a]/8 bg-white px-6 py-6 shadow-[0_16px_40px_rgba(0,0,0,0.06)]"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0a0a0a] text-sm font-semibold text-[#ffffff]">
+                          {item.author
+                            .split(' ')
+                            .slice(0, 2)
+                            .map((p) => p[0])
+                            .join('')}
+                        </div>
+                        <div className="flex flex-col">
+                          <span
+                            className="text-sm font-semibold italic text-[#0a0a0a]"
+                            style={{ fontFamily: 'var(--font-testimonial)' }}
+                          >
+                            {item.author}
+                          </span>
+                          <span className="text-xs text-[#0a0a0a]/60">
+                            {item.role}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-sm font-medium leading-relaxed text-[#0a0a0a] md:text-[15px]">
+                        “{item.quote}”
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+
+const HOVER_SELECTORS = 'a, button, [role="button"]'
+const DOT_SIZE = 14
+const RING_SIZE = 52
+const RING_SIZE_HOVER = 72
+
+/** Mengembalikan 'dark' jika background gelap (pakai cursor terang), 'light' jika terang (pakai cursor gelap) */
+function getThemeUnderPoint(x: number, y: number, cursorRoot: HTMLElement | null): 'dark' | 'light' {
+  const elements = document.elementsFromPoint(x, y)
+  const under = elements.find((el) => el !== cursorRoot && !cursorRoot?.contains(el)) as HTMLElement | undefined
+  if (!under) return 'dark'
+  let node: HTMLElement | null = under
+  while (node && node !== document.body) {
+    const bg = window.getComputedStyle(node).backgroundColor
+    const rgb = parseRgb(bg)
+    if (rgb && rgb.a >= 0.85) {
+      const luminance = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b
+      return luminance < 0.4 ? 'dark' : 'light'
+    }
+    node = node.parentElement
+  }
+  return 'dark'
+}
+
+function parseRgb(css: string): { r: number; g: number; b: number; a: number } | null {
+  const rgb = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/)
+  if (rgb) {
+    return {
+      r: Number(rgb[1]) / 255,
+      g: Number(rgb[2]) / 255,
+      b: Number(rgb[3]) / 255,
+      a: 1,
+    }
+  }
+  const hex = css.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/)
+  if (hex) {
+    const h = hex[1]
+    const r = h.length === 3 ? parseInt(h[0] + h[0], 16) : parseInt(h.slice(0, 2), 16)
+    const g = h.length === 3 ? parseInt(h[1] + h[1], 16) : parseInt(h.slice(2, 4), 16)
+    const b = h.length === 3 ? parseInt(h[2] + h[2], 16) : parseInt(h.slice(4, 6), 16)
+    return { r: r / 255, g: g / 255, b: b / 255, a: 1 }
+  }
+  return null
+}
+
+export function CustomCursor() {
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const dotRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const [isVisible, setIsVisible] = useState(false)
+  const [isHovering, setIsHovering] = useState(false)
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const posRef = useRef({ x: 0, y: 0 })
+
+  // Sembunyikan cursor default di body, cleanup saat unmount
+  useEffect(() => {
+    document.body.style.cursor = 'none'
+    return () => {
+      document.body.style.cursor = ''
+    }
+  }, [])
+
+  // Posisi mouse: dot pakai gsap.set, ring pakai gsap.to duration 0.15
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    const dot = dotRef.current
+    const ring = ringRef.current
+    if (!wrapper || !dot || !ring) return
+
+    gsap.set(dot, { xPercent: -50, yPercent: -50 })
+    gsap.set(ring, { xPercent: -50, yPercent: -50 })
+
+    const onMove = (e: MouseEvent) => {
+      posRef.current = { x: e.clientX, y: e.clientY }
+      setIsVisible(true)
+      setTheme(getThemeUnderPoint(e.clientX, e.clientY, wrapperRef.current))
+      gsap.set(dot, { x: e.clientX, y: e.clientY })
+      gsap.to(ring, {
+        x: e.clientX,
+        y: e.clientY,
+        duration: 0.15,
+        ease: 'power2.out',
+        overwrite: true,
+      })
+    }
+
+    const onLeave = () => setIsVisible(false)
+
+    window.addEventListener('mousemove', onMove, { passive: true })
+    document.body.addEventListener('mouseleave', onLeave)
+
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      document.body.removeEventListener('mouseleave', onLeave)
+    }
+  }, [])
+
+  // Hover: deteksi a, button, [role=button]
+  useEffect(() => {
+    const onOver = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement)?.closest?.(HOVER_SELECTORS)
+      setIsHovering(!!target)
+    }
+    const onOut = (e: MouseEvent) => {
+      const related = (e.relatedTarget as HTMLElement)?.closest?.(HOVER_SELECTORS)
+      setIsHovering(!!related)
+    }
+    document.body.addEventListener('mouseover', onOver)
+    document.body.addEventListener('mouseout', onOut)
+    return () => {
+      document.body.removeEventListener('mouseover', onOver)
+      document.body.removeEventListener('mouseout', onOut)
+    }
+  }, [])
+
+  // Warna dot menyesuaikan theme (dark bg → hijau accent, light bg → gelap)
+  const dotColor = theme === 'dark' ? '#c8ff00' : '#0a0a0a'
+
+  // Animasi hover + theme: ring membesar + kontras, dot mengecil/hilang (GSAP)
+  useEffect(() => {
+    const dot = dotRef.current
+    const ring = ringRef.current
+    if (!dot || !ring) return
+    const ringBorderNormal = theme === 'dark' ? 'rgba(255,255,255,0.55)' : 'rgba(10,10,10,0.35)'
+    const ringBorderHover = theme === 'dark' ? '#ffffff' : '#0a0a0a'
+
+    if (isHovering) {
+      gsap.to(ring, {
+        width: RING_SIZE_HOVER,
+        height: RING_SIZE_HOVER,
+        borderColor: ringBorderHover,
+        duration: 0.2,
+        ease: 'power2.out',
+      })
+      gsap.to(dot, { scale: 0, opacity: 0, duration: 0.15, ease: 'power2.out' })
+    } else {
+      gsap.to(ring, {
+        width: RING_SIZE,
+        height: RING_SIZE,
+        borderColor: ringBorderNormal,
+        duration: 0.2,
+        ease: 'power2.out',
+      })
+      gsap.to(dot, { scale: 1, opacity: 1, duration: 0.15, ease: 'power2.out' })
+    }
+  }, [isHovering, theme])
+
+  return (
+    <div
+      ref={wrapperRef}
+      className="pointer-events-none fixed left-0 top-0 z-[9999]"
+      aria-hidden
+      style={{ visibility: isVisible ? 'visible' : 'hidden' }}
+    >
+      {/* Dot: warna menyesuaikan theme (terlihat di dark & light section) */}
+      <div
+        ref={dotRef}
+        className="absolute left-0 top-0 rounded-full"
+        style={{
+          width: DOT_SIZE,
+          height: DOT_SIZE,
+          backgroundColor: dotColor,
+        }}
+      />
+      {/* Ring: outline menyesuaikan theme, ikut dengan lag 0.15s */}
+      <div
+        ref={ringRef}
+        className="absolute left-0 top-0 rounded-full border-2 bg-transparent"
+        style={{
+          width: RING_SIZE,
+          height: RING_SIZE,
+          borderColor: theme === 'dark' ? 'rgba(255,255,255,0.55)' : 'rgba(10,10,10,0.35)',
+        }}
+      />
+    </div>
+  )
+}
+export function NoiseOverlay() {
+  return <div aria-hidden className="noise-overlay" /> // Placeholder
+}
+import type { ReactNode } from 'react'
+
+interface SmoothScrollProps {
+  children: ReactNode
+}
+
+export function SmoothScroll({ children }: SmoothScrollProps) {
+  return <>{children}</> // Placeholder — wrapper smooth scroll
+}
+import { createContext, useContext } from 'react'
+
+// Record<string, never> menyatakan secara eksplisit bahwa objek ini kosong dan tidak menerima properti apapun.
+export type AppState = Record<string, never>
+
+export type AppContextValue = {
+  state: AppState
+}
+
+export const initialState: AppState = {}
+
+export const AppContext = createContext<AppContextValue | null>(null)
+
+export function useApp() {
+  const ctx = useContext(AppContext)
+  if (!ctx) throw new Error('useApp must be used within AppProvider')
+  return ctx
+}
+import { useMemo, type ReactNode } from 'react'
+import { AppContext, initialState, type AppContextValue } from './AppContext'
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const value = useMemo<AppContextValue>(
+    () => ({ state: initialState }),
+    []
+  )
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
+export type ExperienceItem = {
+  id: number
+  title: string
+  company: string
+  period: string
+  highlights: string[]
+}
+
+export const EXPERIENCE: ExperienceItem[] = [
+  {
+    id: 1,
+    title: 'Senior Full-Stack Developer',
+    company: 'PT. Teknologi Inovasi Nusantara',
+    period: 'Jan 2022 – Sekarang',
+    highlights: [
+      'Memimpin tim 4 developer membangun sistem HR berbasis cloud',
+      'Merancang arsitektur microservices dengan Node.js dan Docker',
+      'Meningkatkan performa aplikasi 40% melalui optimasi query dan caching',
+    ],
+  },
+  {
+    id: 2,
+    title: 'Full-Stack Developer (Freelance)',
+    company: 'Independent / Berbagai Klien',
+    period: 'Mar 2020 – Des 2021',
+    highlights: [
+      'Mengerjakan 12+ proyek web untuk klien lokal dan internasional',
+      'Spesialisasi React, Next.js, dan integrasi payment gateway',
+      'Rata-rata rating klien 4.9/5.0 dari platform freelance',
+    ],
+  },
+  {
+    id: 3,
+    title: 'Junior Web Developer',
+    company: 'CV. Kreatif Digital Studio',
+    period: 'Jun 2019 – Feb 2020',
+    highlights: [
+      'Membangun landing page dan company profile untuk 20+ klien',
+      'Belajar dan menerapkan best practices React dan TypeScript',
+      'Kolaborasi dengan tim desain untuk implementasi UI pixel-perfect',
+    ],
+  },
+]
+
+export type Skill = { name: string; icon: string }
+export type SkillCategory = {
+  id: string
+  number: string
+  category: string
+  items: Skill[]
+}
+
+export const SKILLS: SkillCategory[] = [
+  {
+    id: 'frontend',
+    number: '01',
+    category: 'Frontend',
+    items: [
+      { name: 'HTML5', icon: '' },
+      { name: 'CSS3', icon: '' },
+      { name: 'JavaScript', icon: '' },
+      { name: 'TypeScript', icon: '' },
+      { name: 'React', icon: '' },
+      { name: 'Next.js', icon: '' },
+      { name: 'Tailwind CSS', icon: '' },
+      { name: 'Framer Motion', icon: '' },
+      { name: 'GSAP', icon: '' },
+    ],
+  },
+  {
+    id: 'backend',
+    number: '02',
+    category: 'Backend',
+    items: [
+      { name: 'Node.js', icon: '' },
+      { name: 'Express.js', icon: '' },
+      { name: 'PostgreSQL', icon: '' },
+      { name: 'MongoDB', icon: '' },
+      { name: 'REST API', icon: '' },
+      { name: 'GraphQL', icon: '' },
+      { name: 'Redis', icon: '' },
+      { name: 'FastAPI', icon: '' },
+    ],
+  },
+  {
+    id: 'tools',
+    number: '03',
+    category: 'Tools',
+    items: [
+      { name: 'Git', icon: '' },
+      { name: 'Docker', icon: '' },
+      { name: 'AWS', icon: '' },
+      { name: 'Vercel', icon: '' },
+      { name: 'Figma', icon: '' },
+      { name: 'Postman', icon: '' },
+      { name: 'CI/CD', icon: '' },
+      { name: 'Linux', icon: '' },
+    ],
+  },
+]
+
+/**
+ * Data skills — untuk section Skills.
+ */
+
+export const skills = [] as { name: string; category?: string }[]
+export type TestimonialItem = {
+  id: number
+  quote: string
+  author: string
+  role: string
+}
+
+export const TESTIMONIALS: TestimonialItem[] = [
+  {
+    id: 1,
+    quote:
+      'Hasil kerja melampaui ekspektasi. Website selesai lebih cepat dari jadwal dan penjualan kami meningkat 35% dalam bulan pertama.',
+    author: 'Budi Santoso',
+    role: 'CEO XYZ Retail',
+  },
+  {
+    id: 2,
+    quote:
+      'Sangat profesional dan komunikatif. Kode bersih, mudah dipelihara, dan well-documented. Pasti akan bekerja sama lagi.',
+    author: 'Sarah Chen',
+    role: 'CTO Startup Fintech Singapura',
+  },
+  {
+    id: 3,
+    quote:
+      'Berhasil menyelesaikan fitur kompleks dalam waktu singkat tanpa mengorbankan kualitas. Developer terbaik yang pernah saya ajak kerja sama.',
+    author: 'Ahmad Fauzi',
+    role: 'Product Manager SaaS Jakarta',
+  },
+  {
+    id: 4,
+    quote:
+      'Responsif, tepat waktu, dan hasilnya pixel-perfect dari desain yang kami berikan. Sangat direkomendasikan!',
+    author: 'Diana Kusuma',
+    role: 'Marketing Director UMKM Digital',
+  },
+  {
+    id: 5,
+    quote:
+      'Kolaborasi yang sangat menyenangkan. Memahami kebutuhan bisnis dengan cepat dan memberikan solusi teknis yang tepat.',
+    author: 'Rizky Pratama',
+    role: 'CTO SaaS Startup Jakarta',
+  },
+  {
+    id: 6,
+    quote:
+      'Transformasi digital kami berjalan mulus. Mulai dari arsitektur, performa, hingga detail UX semua terasa sangat diperhatikan.',
+    author: 'Leonardo Wijaya',
+    role: 'Head of Digital, Enterprise Jakarta',
+  },
+]
+
+import { useEffect, useState, useRef } from 'react'
+
+const LERP = 0.12
+const HOVER_SELECTORS = 'a, button, [role="button"], [data-cursor-hover]'
+
+export function useCursor() {
+  const [smoothPos, setSmoothPos] = useState({ x: 0, y: 0 })
+  const [isHovering, setIsHovering] = useState(false)
+  // Lazy initializer: baca matchMedia sekali saat mount sehingga tidak perlu setIsVisible(true) di effect body.
+  const [isVisible, setIsVisible] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(pointer: fine)').matches
+      : false
+  )
+
+  // Store raw mouse position in a ref so the rAF loop always reads the latest
+  // value without needing to restart when the position changes.
+  const targetRef = useRef({ x: 0, y: 0 })
+  const smoothRef = useRef({ x: 0, y: 0 })
+  const hoverRef = useRef(false)
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches
+    if (!hasFinePointer) return
+
+    const onMove = (e: MouseEvent) => {
+      targetRef.current = { x: e.clientX, y: e.clientY }
+    }
+    // onLeave/onEnter dipanggil dari event handler — tidak synchronous di dalam body effect.
+    const onLeave = () => setIsVisible(false)
+    const onEnter = () => setIsVisible(true)
+
+    window.addEventListener('mousemove', onMove, { passive: true })
+    document.body.addEventListener('mouseleave', onLeave)
+    document.body.addEventListener('mouseenter', onEnter)
+
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      document.body.removeEventListener('mouseleave', onLeave)
+      document.body.removeEventListener('mouseenter', onEnter)
+    }
+  }, [])
+
+  useEffect(() => {
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches
+    if (!hasFinePointer) return
+
+    const onOver = (e: MouseEvent) => {
+      const overInteractive = (e.target as HTMLElement)?.closest?.(HOVER_SELECTORS)
+      hoverRef.current = !!overInteractive
+      setIsHovering(!!overInteractive)
+    }
+    const onOut = (e: MouseEvent) => {
+      const related = e.relatedTarget as HTMLElement
+      const stillOver = related?.closest?.(HOVER_SELECTORS)
+      hoverRef.current = !!stillOver
+      setIsHovering(!!stillOver)
+    }
+
+    document.body.addEventListener('mouseover', onOver)
+    document.body.addEventListener('mouseout', onOut)
+    return () => {
+      document.body.removeEventListener('mouseover', onOver)
+      document.body.removeEventListener('mouseout', onOut)
+    }
+  }, [])
+
+  useEffect(() => {
+    // Declare updateSmooth before any usage so there is no temporal dead zone.
+    function updateSmooth() {
+      const { x: tx, y: ty } = targetRef.current
+      const { x: sx, y: sy } = smoothRef.current
+      smoothRef.current = {
+        x: sx + (tx - sx) * LERP,
+        y: sy + (ty - sy) * LERP,
+      }
+      setSmoothPos({ ...smoothRef.current })
+      // Store the new frame ID immediately after requesting it.
+      rafRef.current = requestAnimationFrame(updateSmooth)
+    }
+
+    rafRef.current = requestAnimationFrame(updateSmooth)
+
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+    }
+  }, []) // No deps — loop runs once and reads latest values via refs.
+
+  return { smoothPos, isHovering, isVisible }
+}
+/**
+ * Klien Contentful untuk fetch data portfolio.
+ * Konfigurasi environment variables: VITE_CONTENTFUL_SPACE_ID, VITE_CONTENTFUL_ACCESS_TOKEN
+ */
+
+const SPACE_ID = import.meta.env.VITE_CONTENTFUL_SPACE_ID
+const ACCESS_TOKEN = import.meta.env.VITE_CONTENTFUL_ACCESS_TOKEN
+const BASE_URL = 'https://cdn.contentful.com'
+
+export async function fetchEntries<T>(contentType: string): Promise<T[]> {
+  if (!SPACE_ID || !ACCESS_TOKEN) {
+    return []
+  }
+  const res = await fetch(
+    `${BASE_URL}/spaces/${SPACE_ID}/environments/master/entries?content_type=${contentType}&access_token=${ACCESS_TOKEN}`
+  )
+  const data = await res.json()
+  return data.items ?? []
+}
+/**
+ * Tipe data global untuk aplikasi portfolio.
+ * Diperbarui sesuai kebutuhan section dan CMS.
+ */
+
+export interface SectionProps {
+  id?: string;
+  className?: string;
+}
+import { AppProvider } from './context/AppProvider'
+import { CustomCursor } from './components/ui/CustomCursor'
+import { NoiseOverlay } from './components/ui/NoiseOverlay'
+import { SmoothScroll } from './components/ui/SmoothScroll'
+import { Hero } from './components/sections/Hero'
+import { Marquee } from './components/sections/Marquee'
+import { About } from './components/sections/About'
+import { PortalTransition } from './components/sections/PortalTransition'
+import { Portfolio } from './components/sections/Portfolio'
+import { Skills } from './components/sections/Skills'
+import { Experience } from './components/sections/Experience'
+import { Testimonials } from './components/sections/Testimonials'
+import { Contact } from './components/sections/Contact'
+
+function App() {
+  return (
+    <AppProvider>
+      <CustomCursor />
+      <NoiseOverlay />
+      <SmoothScroll>
+        <main className="w-full">
+          <Hero />
+          <Marquee />
+          <About />
+          <PortalTransition />
+          <Portfolio />
+          <Skills />
+          <Experience />
+          <Testimonials />
+          <Contact />
+        </main>
+      </SmoothScroll>
+    </AppProvider>
+  )
+}
+
+export default App
+import './wdyr'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+
+// TODO: StrictMode dinonaktifkan sementara untuk debugging double-mount pada animasi GSAP.
+// Aktifkan kembali sebelum production dengan membungkus <App /> dalam <StrictMode>.
+void StrictMode // tetap diimpor agar tidak ada unused-import error
+
+createRoot(document.getElementById('root')!).render(
+  <App />,
+)
+/// <reference types="@welldone-software/why-did-you-render" />
+import React from 'react'
+import whyDidYouRender from '@welldone-software/why-did-you-render'
+
+if (import.meta.env.DEV) {
+  whyDidYouRender(React, {
+    trackAllPureComponents: true,
+    logOnDifferentValues: true,
+  })
+}
